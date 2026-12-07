@@ -1,34 +1,21 @@
 using Godot;
+using Godot.Collections;
 
 public partial class FileDemo : Node
 {
-    private const string TextPath = "user://save.txt";
-
     public override void _Ready()
     {
-        using (FileAccess writeFile = FileAccess.Open(TextPath, FileAccess.ModeFlags.Write))
-        {
-            if (writeFile != null)
-            {
-                writeFile.StoreString("Sveiks, fails! Šis teksts glabājas diskā.");
-            }
-        }
-
-        if (FileAccess.FileExists(TextPath))
-        {
-            using FileAccess readFile = FileAccess.Open(TextPath, FileAccess.ModeFlags.Read);
-            if (readFile != null)
-            {
-                GD.Print("[FileDemo] Nolasītais teksts: ", readFile.GetAsText());
-            }
-        }
-
-        GD.Print("[FileDemo] Pilnais ceļš diskā: ", ProjectSettings.GlobalizePath("user://"));
-
         SaveManager saveManager = new();
-        saveManager.SaveScore(150);
-        int score = saveManager.LoadScore();
+
+        saveManager.SaveJson("Anna", 5, 150);
+
+        Dictionary loaded = saveManager.LoadJson();
         saveManager.Free();
-        GD.Print("[FileDemo] Pašreizējais rekords: ", score);
+
+        string name = loaded["player_name"].AsString();
+        int level = loaded["level"].AsInt32();
+        int score = loaded["score"].AsInt32();
+
+        GD.Print($"[FileDemo] Ielādēts — Spēlētājs: {name}, Līmenis: {level} (+1 = {level + 1}), Punkti: {score}");
     }
 }
