@@ -1,93 +1,106 @@
 using Godot;
 using Godot.Collections;
+using System.Collections.Generic;
 
 public partial class SaveManager : Node
 {
-    private const string ScorePath = "user://score.bin";
-    private const string JsonPath = "user://save.json";
+    private const int CurrentVersion = 1;
 
-    public void SaveScore(int score)
+    [Export] public float AutosaveInterval { get; set; } = 10.0f;
+
+    private readonly List<ISaveable> saveables = new();
+    private double autosaveTimer = 0.0;
+
+    public string SlotPath(int slot) => $"user://slot{slot}.json";
+
+    public bool SlotExists(int slot) => FileAccess.FileExists(SlotPath(slot));
+
+    public void RegisterSaveable(ISaveable item)
     {
-        using FileAccess file = FileAccess.Open(ScorePath, FileAccess.ModeFlags.Write);
-        if (file != null)
+        if (item != null && !saveables.Contains(item))
         {
-            file.Store32((uint)score);
-            GD.Print($"[SaveManager] Rezultāts {score} saglabāts failā {ScorePath}");
-        }
-        else
-        {
-            GD.PrintErr($"[SaveManager] Neizdevās atvērt {ScorePath} rakstīšanai!");
+            saveables.Add(item);
         }
     }
 
-    public int LoadScore()
+    public override void _Process(double delta)
     {
-        if (!FileAccess.FileExists(ScorePath))
-        {
-            GD.Print("[SaveManager] Saglabāšanas fails vēl neeksistē — atgriežam 0.");
-            return 0;
-        }
+        if (saveables.Count == 0) return;
 
-        using FileAccess file = FileAccess.Open(ScorePath, FileAccess.ModeFlags.Read);
-        if (file != null)
+        autosaveTimer += delta;
+        if (autosaveTimer >= AutosaveInterval)
         {
-            int loaded = (int)file.Get32();
-            GD.Print($"[SaveManager] Ielādēts rezultāts: {loaded}");
-            return loaded;
+            autosaveTimer = 0.0;
+            Save(0);
+            GD.Print("[SaveManager] Automātiskā saglabāšana (autosave) pabeigta 0. vietā.");
         }
-        return 0;
     }
 
-    public void SaveJson(string playerName, int level, int score)
+    public void Save(int slot)
     {
-        Dictionary saveData = new()
+        Dictionary allData = new()
         {
-            ["player_name"] = playerName,
-            ["level"] = level,
-            ["score"] = score
+            ["version"] = CurrentVersion,
+            ["timestamp"] = Time.GetUnixTimeFromSystem()
         };
 
-        string jsonText = Json.Stringify(saveData, "    ");
+        foreach (ISaveable item in saveables)
+        {
+            allData[item.SaveKey] = item.SaveState();
+        }
 
-        using FileAccess file = FileAccess.Open(JsonPath, FileAccess.ModeFlags.Write);
+        SaveSlotData(slot, allData);
+    }
+
+    public bool Load(int slot)
+    {
+        Dictionary allData = LoadSlotData(slot);
+        if (allData.Count == 0) return false;
+
+        if (!allData.ContainsKey("version") || allData["version"].AsInt32() != CurrentVersion)
+        {
+            GD.PrintErr($"[SaveManager] Nesaderīga faila versija {slot}. vietā (gaidīta v{CurrentVersion}) — ielāde atcelta!");
+            return false;
+        }
+
+        foreach (ISaveable item in saveables)
+        {
+            if (allData.ContainsKey(item.SaveKey))
+            {
+                item.LoadState(allData[item.SaveKey].AsGodotDictionary());
+            }
+        }
+
+        GD.Print($"[SaveManager] Veiksmīgi ielādēta {slot}. vieta.");
+        return true;
+    }
+
+    public void SaveSlotData(int slot, Dictionary data)
+    {
+        string path = SlotPath(slot);
+        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
         if (file != null)
         {
-            file.StoreString(jsonText);
-            GD.Print($"[SaveManager] JSON saglabāts failā {JsonPath}:\n{jsonText}");
+            file.StoreString(Json.Stringify(data, "    "));
+            GD.Print($"[SaveManager] Saglabāta {slot}. vieta ({path})");
         }
     }
 
-    public Dictionary LoadJson()
+    public Dictionary LoadSlotData(int slot)
     {
-        if (!FileAccess.FileExists(JsonPath))
-        {
-            GD.PrintErr($"[SaveManager] Fails {JsonPath} nav atrasts — lietojam noklusējumus.");
-            return CreateDefaultData();
-        }
+        if (!SlotExists(slot)) return new Dictionary();
 
-        using FileAccess file = FileAccess.Open(JsonPath, FileAccess.ModeFlags.Read);
-        if (file == null) return CreateDefaultData();
+        using FileAccess file = FileAccess.Open(SlotPath(slot), FileAccess.ModeFlags.Read);
+        if (file == null) return new Dictionary();
 
-        string text = file.GetAsText();
         Json json = new();
-        Error err = json.Parse(text);
-
+        Error err = json.Parse(file.GetAsText());
         if (err != Error.Ok)
         {
-            GD.PrintErr($"[SaveManager] Bojāts JSON fails (rinda {json.GetErrorLine()}: {json.GetErrorMessage()}) — lietojam noklusējumus!");
-            return CreateDefaultData();
+            GD.PrintErr($"[SaveManager] Bojāts JSON {slot}. vietā!");
+            return new Dictionary();
         }
 
         return json.Data.AsGodotDictionary();
-    }
-
-    private Dictionary CreateDefaultData()
-    {
-        return new Dictionary
-        {
-            ["player_name"] = "Viesis",
-            ["level"] = 1,
-            ["score"] = 0
-        };
     }
 }

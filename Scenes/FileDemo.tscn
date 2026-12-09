@@ -1,6 +1,14 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://Scripts/FileDemo.cs" id="1_filedemo"]
+[ext_resource type="Script" path="res://Scripts/SaveManager.cs" id="2_savemgr"]
+[ext_resource type="Script" path="res://Scripts/PlayerProfile.cs" id="3_profile"]
 
 [node name="FileDemo" type="Node"]
 script = ExtResource("1_filedemo")
+
+[node name="SaveManager" type="Node" parent="."]
+script = ExtResource("2_savemgr")
+
+[node name="PlayerProfile" type="Node" parent="."]
+script = ExtResource("3_profile")
