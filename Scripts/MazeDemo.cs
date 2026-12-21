@@ -31,7 +31,7 @@ public partial class MazeDemo : Node2D
 
     private void GenerateAndRender()
     {
-        int seed = (int)Time.GetTicksMsec();
+        int seed = (int)(GD.Randi() % 1000000);
         generator.GenerateValidMaze(seed);
         generator.PrintToConsole();
         BuildMazeVisuals();

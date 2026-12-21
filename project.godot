@@ -11,9 +11,14 @@ config_version=5
 [application]
 
 config/name="ProceduralMaze"
-run/main_scene="res://Scenes/FileDemo.tscn"
+run/main_scene="res://Scenes/MazeGame.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/icon="res://icon.svg"
+
+[display]
+
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [dotnet]
 

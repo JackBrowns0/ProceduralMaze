@@ -1,9 +1,9 @@
 {
-    "player_profile": {
-        "best_level": 5,
-        "name": "Anna",
-        "total_xp": 320
+    "meta_progress": {
+        "best_level": 3,
+        "runs_count": 1,
+        "total_xp": 125
     },
-    "timestamp": 1796564392.528,
+    "timestamp": 1796564604.396,
     "version": 1
 }

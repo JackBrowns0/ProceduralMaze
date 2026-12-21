@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Collections.Generic;
 using System.Text;
 
 public class MazeGenerator
@@ -62,21 +63,46 @@ public class MazeGenerator
     public bool IsExitReachable()
     {
         bool[,] visited = new bool[Width, Height];
-        FloodFill(StartPos.X, StartPos.Y, visited);
+        FloodFill(StartPos.X, StartPos.Y, visited, null);
         return visited[ExitPos.X, ExitPos.Y];
     }
 
-    private void FloodFill(int x, int y, bool[,] visited)
+    public bool[,] ReachableCells(HashSet<Vector2I> blocked)
+    {
+        bool[,] visited = new bool[Width, Height];
+        FloodFill(StartPos.X, StartPos.Y, visited, blocked);
+        return visited;
+    }
+
+    private void FloodFill(int x, int y, bool[,] visited, HashSet<Vector2I> blocked)
     {
         if (x < 0 || x >= Width || y < 0 || y >= Height) return;
         if (grid[x, y] != 0 || visited[x, y]) return;
+        if (blocked != null && blocked.Contains(new Vector2I(x, y))) return;
 
         visited[x, y] = true;
 
-        FloodFill(x + 1, y, visited);
-        FloodFill(x - 1, y, visited);
-        FloodFill(x, y + 1, visited);
-        FloodFill(x, y - 1, visited);
+        FloodFill(x + 1, y, visited, blocked);
+        FloodFill(x - 1, y, visited, blocked);
+        FloodFill(x, y + 1, visited, blocked);
+        FloodFill(x, y - 1, visited, blocked);
+    }
+
+    public List<Vector2I> GetFreeFloorCells()
+    {
+        List<Vector2I> free = new();
+        for (int x = 0; x < Width; x++)
+        {
+            for (int y = 0; y < Height; y++)
+            {
+                Vector2I pos = new(x, y);
+                if (grid[x, y] == 0 && pos != StartPos && pos != ExitPos)
+                {
+                    free.Add(pos);
+                }
+            }
+        }
+        return free;
     }
 
     public void PrintToConsole()
